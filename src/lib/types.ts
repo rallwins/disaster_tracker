@@ -12,6 +12,7 @@ export type HazardType =
   | "drought"
   | "extreme_heat"
   | "extreme_cold"
+  | "nuclear_accident"
   | "other";
 
 export type Severity = "critical" | "high" | "moderate" | "low" | "unknown";
@@ -112,6 +113,7 @@ export const HAZARD_META: Record<HazardType, { label: string }> = {
   drought: { label: "Drought" },
   extreme_heat: { label: "Extreme heat" },
   extreme_cold: { label: "Extreme cold" },
+  nuclear_accident: { label: "Nuclear accident" },
   other: { label: "Other natural hazard" },
 };
 

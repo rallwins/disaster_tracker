@@ -4,7 +4,7 @@ import { SEVERITY_META, type DisasterEvent, type HazardType, type Severity } fro
 
 export const HAZARD_VALUES = [
   "earthquake", "flood", "tropical_cyclone", "hurricane_typhoon", "wildfire", "volcano", "landslide",
-  "tsunami", "severe_weather", "tornado", "drought", "extreme_heat", "extreme_cold", "other",
+  "tsunami", "severe_weather", "tornado", "drought", "extreme_heat", "extreme_cold", "nuclear_accident", "other",
 ] as const;
 export const SEVERITY_VALUES = ["critical", "high", "moderate", "low", "unknown"] as const;
 

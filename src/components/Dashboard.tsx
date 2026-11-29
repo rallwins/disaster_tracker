@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { applyFilters, activeFilterCount, areaOptions, EMPTY_FILTERS, sortEvents, type Filters } from "@/lib/filters";
 import { haversineKm } from "@/lib/dedupe";
+import { ALERT_RADIUS_KM, nearbySevere } from "@/lib/alerts";
 import { timeAgo } from "@/lib/format";
 import { subscribeToDisasterChanges, type RealtimeState } from "@/lib/realtime";
 import { HAZARD_META, SEVERITY_META, SEVERITY_ORDER, type DataMode, type DisasterEvent, type HazardType, type ProviderStatus } from "@/lib/types";
@@ -12,6 +13,7 @@ import FeedPanel, { type SortKey } from "./FeedPanel";
 import FilterPanel from "./FilterPanel";
 import HistoryPanel, { type HistoryQuery } from "./HistoryPanel";
 import IncidentPanel from "./IncidentPanel";
+import NearbyAlerts from "./NearbyAlerts";
 import ProviderHealth from "./ProviderHealth";
 import { Icon, ICONS } from "./ui";
 
@@ -44,6 +46,7 @@ export default function Dashboard() {
   const [basemap, setBasemap] = useState<Basemap>("satellite");
   const [fly, setFly] = useState<FlyTarget | null>(null);
   const [user, setUser] = useState<{ lat: number; lon: number } | null>(null);
+  const [notifPerm, setNotifPerm] = useState<string>(() => (typeof window !== "undefined" && "Notification" in window ? Notification.permission : "unsupported"));
   const [toast, setToast] = useState<string | null>(null);
   const [searchFocus, setSearchFocus] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
@@ -162,6 +165,7 @@ export default function Dashboard() {
   const filtered = useMemo(() => applyFilters(source, history ? { ...filters, window: "all" } : filters, now), [source, filters, now, history]);
   const areas = useMemo(() => areaOptions(source), [source]);
   const origin = user ?? undefined;
+  const nearby = useMemo(() => (user ? nearbySevere(events, user) : []), [events, user]);
   const sorted = useMemo(() => sortEvents(filtered, sort, origin), [filtered, sort, origin]);
   const hazardCounts = useMemo(() => {
     const base = applyFilters(source, { ...filters, hazards: [], window: history ? "all" : filters.window }, now);
@@ -308,6 +312,17 @@ export default function Dashboard() {
       </header>
 
       {/* ---------- Banners ---------- */}
+      {user && nearby.length > 0 && (
+        <div role="status" data-testid="nearby-alert" className="z-20 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 bg-red-600 px-3 py-1.5 text-xs font-medium text-white">
+          <span>
+            {nearby.length} severe incident{nearby.length === 1 ? "" : "s"} within {ALERT_RADIUS_KM.toLocaleString()} km. Nearest is {Math.round(nearby[0].distanceKm).toLocaleString()} km away.
+          </span>
+          <button onClick={() => { setSort("nearest"); setView("feed"); }} className="underline">Show list</button>
+          {notifPerm === "default" && (
+            <button onClick={async () => setNotifPerm(await Notification.requestPermission())} className="underline">Enable notifications</button>
+          )}
+        </div>
+      )}
       {(!online || (stale && !history) || error || (failedProviders.length > 0 && !history)) && (
         <div role="status" className="z-20 shrink-0 space-y-px text-xs font-medium">
           {!online && <div className="bg-amber-500 px-3 py-1.5 text-black">You’re offline. Showing the last data received{meta ? ` (${syncedAgo})` : ""}.</div>}
@@ -500,7 +515,8 @@ export default function Dashboard() {
             </div>
           )}
 
-          {toast && <div role="alert" className="absolute bottom-20 left-1/2 z-40 -translate-x-1/2 rounded-lg bg-fg px-4 py-2 text-sm text-bg shadow-xl md:bottom-6">{toast}</div>}
+          <NearbyAlerts events={events} user={user} onAlert={setToast} />
+      {toast && <div role="alert" className="absolute bottom-20 left-1/2 z-40 -translate-x-1/2 rounded-lg bg-fg px-4 py-2 text-sm text-bg shadow-xl md:bottom-6">{toast}</div>}
           {!loading && !error && !history && events.length === 0 && failedProviders.length === incidentProviders.length && incidentProviders.length > 0 && (
             <div className="absolute inset-0 z-10 grid place-items-center p-6 text-center"><div className="rounded-xl border border-line bg-panel p-5 shadow-xl"><p className="font-semibold">No live data available</p><p className="mt-1 text-sm text-muted">All data providers are currently unreachable.</p></div></div>
           )}

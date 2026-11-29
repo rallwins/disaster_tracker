@@ -77,6 +77,15 @@ function drawGlyph(type: HazardType): ImageData {
       g.stroke();
       break;
     }
+    case "nuclear_accident":
+      // Three rings around a centre point (trefoil-style marker).
+      for (const [cx, cy] of [[12, 7.5], [8, 14.5], [16, 14.5]]) {
+        g.moveTo(cx + 3.2, cy);
+        g.arc(cx, cy, 3.2, 0, Math.PI * 2);
+      }
+      g.stroke();
+      g.beginPath(); g.arc(12, 12, 1.2, 0, Math.PI * 2); g.fill();
+      break;
     case "wildfire":
       g.moveTo(12, 3);
       g.bezierCurveTo(13, 8, 19, 10, 18, 16);
